@@ -1,0 +1,28 @@
+{
+  "name": "night-call-demo",
+  "from": "+19342470808",
+  "to": "+19852511800",
+  "voice": "Polly.Matthew-Neural",
+  "timeLimit": 330,
+  "steps": [
+    { "pause": 40 },
+    { "say": "Victor, where were you last night?" },
+    { "pause": 4 },
+    { "say": "Hold on. That's a lie!" },
+    { "pause": 13 },
+    { "say": "Martha, why are you defending him?" },
+    { "pause": 14 },
+    { "digits": "*" },
+    { "pause": 9 },
+    { "digits": "2" },
+    { "pause": 45 },
+    { "digits": "1" },
+    { "pause": 28 },
+    { "say": "Martha, I checked you last night. You are the Mafia." },
+    { "pause": 13 },
+    { "digits": "*" },
+    { "pause": 8 },
+    { "digits": "1" },
+    { "pause": 32 }
+  ]
+}

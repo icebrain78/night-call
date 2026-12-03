@@ -1,6 +1,6 @@
 {
   "name": "night-call",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Night Call: a phone-call Mafia game against five AI villagers, built on Twilio Conversation Relay.",
   "type": "module",
   "private": true,

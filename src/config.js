@@ -52,6 +52,10 @@ export const config = {
     claudeModel: env.CLAUDE_MODEL || 'claude-haiku-5-5',
   },
 
+  // Demo recordings: calls from DEMO_CALLER get a fixed Mafia seat so the story is repeatable.
+  demo: { caller: env.DEMO_CALLER || '', mafiaSeat: num(env.DEMO_MAFIA_SEAT, 0) },
+  transcriptsDir: env.TRANSCRIPTS_DIR || './transcripts',
+
   game: {
     playerRole: env.PLAYER_ROLE || 'detective',
     dayMaxExchanges: num(env.DAY_MAX_EXCHANGES, 5),

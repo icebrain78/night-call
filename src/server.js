@@ -43,6 +43,17 @@ const log = {
 };
 
 const llm = createRouter({ logger: log });
+const twimlTimes = new Map(); // CallSid -> ms when Twilio fetched TwiML (≈ call answered)
+
+/** Save a timestamped transcript of each call (used to build demo videos and to debug). */
+function saveTranscript(record) {
+  try {
+    fs.mkdirSync(config.transcriptsDir, { recursive: true });
+    fs.writeFileSync(`${config.transcriptsDir}/${record.startedAt.replace(/[:.]/g, '-')}_${record.callSid}.json`, JSON.stringify(record, null, 2));
+  } catch (err) {
+    log.warn(`[transcript] ${err.message}`);
+  }
+}
 const sessions = new Map();
 
 function publicUrl(req, path) {
@@ -145,6 +156,7 @@ const server = http.createServer(async (req, res) => {
             welcome: 'Night Call. Connecting you to the village...',
           });
       log.info(`[twiml] call from ${params.From || '?'} sid=${params.CallSid || '?'}${full ? ' (busy)' : ''}`);
+      if (params.CallSid) twimlTimes.set(params.CallSid, Date.now());
       res.writeHead(200, { 'content-type': 'text/xml' });
       return res.end(twiml);
     }
@@ -180,6 +192,9 @@ server.on('upgrade', (req, socket, head) => {
 wss.on('connection', (ws) => {
   let session = null;
   let id = null;
+  let from = '';
+  const events = [];
+  const ev = (type, data) => events.push({ t: Date.now(), type, ...data });
   const killTimer = setTimeout(() => {
     log.warn(`[ws] max call length reached, ending ${id}`);
     ws.send(JSON.stringify({ type: 'end', handoffData: '{"reason":"max-duration"}' }));
@@ -196,12 +211,24 @@ wss.on('connection', (ws) => {
       case 'setup': {
         id = msg.callSid || msg.sessionId;
         log.info(`[ws] setup call=${id} from=${msg.from}`);
-        const transport = createRelayTransport(ws, { callerNumber: msg.from, logger: log });
+        from = msg.from || '';
+        const relay = createRelayTransport(ws, { callerNumber: msg.from, logger: log });
+        const transport = {
+          ...relay,
+          say: (speaker, text, opts) => (ev('say', { speaker, text, whisper: Boolean(opts?.whisper) }), relay.say(speaker, text, opts)),
+          play: (url) => (ev('play', { url }), relay.play(url)),
+          sms: async (body) => {
+            const ok = await relay.sms(body);
+            ev('sms', { body, delivered: ok });
+            return ok;
+          },
+        };
+        const isDemo = config.demo.caller && msg.from === config.demo.caller;
         session = new Session({
           transport,
           llm,
           logger: log,
-          gameOptions: { playerRole: config.game.playerRole, maxDays: config.game.maxDays },
+          gameOptions: { playerRole: config.game.playerRole, maxDays: config.game.maxDays, mafiaSeat: isDemo ? config.demo.mafiaSeat : 0 },
           options: {
             dayMaxExchanges: config.game.dayMaxExchanges,
             // Bundled night ambience unless NIGHT_SOUND_URL overrides it ("off" disables)
@@ -215,14 +242,17 @@ wss.on('connection', (ws) => {
       case 'prompt':
         if (msg.last !== false) {
           log.info(`[ws] prompt "${msg.voicePrompt}"`);
+          ev('heard', { text: msg.voicePrompt });
           session?.onSpeech(msg.voicePrompt);
         }
         break;
       case 'dtmf':
         log.info(`[ws] dtmf ${msg.digit}`);
+        ev('dtmf', { digit: msg.digit });
         session?.onDigit(msg.digit);
         break;
       case 'interrupt':
+        ev('interrupt', { heard: msg.utteranceUntilInterrupt });
         session?.onInterrupt(msg.utteranceUntilInterrupt);
         break;
       case 'info':
@@ -238,6 +268,11 @@ wss.on('connection', (ws) => {
 
   ws.on('close', () => {
     clearTimeout(killTimer);
+    if (id) {
+      const answeredAt = twimlTimes.get(id) || events[0]?.t || Date.now();
+      twimlTimes.delete(id);
+      saveTranscript({ callSid: id, from, startedAt: new Date(answeredAt).toISOString(), answeredAt, mafia: session?.game?.mafia?.name, events });
+    }
     if (id) sessions.delete(id);
     log.info(`[ws] closed call=${id}`);
   });

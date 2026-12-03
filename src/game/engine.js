@@ -10,7 +10,7 @@ export class Game {
    * @param {'detective'|'villager'|'random'} [opts.playerRole]
    * @param {number} [opts.maxDays]
    */
-  constructor({ rng = Math.random, playerRole = 'detective', maxDays = 2 } = {}) {
+  constructor({ rng = Math.random, playerRole = 'detective', maxDays = 2, mafiaSeat = 0 } = {}) {
     this.rng = rng;
     this.maxDays = maxDays;
     this.day = 1;
@@ -24,16 +24,16 @@ export class Game {
       { id: 0, name: 'You', human: true, alive: true, role: ROLES.VILLAGER },
       ...NPCS.map((n) => ({ id: n.id, name: n.name, human: false, alive: true, role: ROLES.VILLAGER })),
     ];
-    this.#assignRoles(playerRole);
+    this.#assignRoles(playerRole, mafiaSeat);
   }
 
   #pick(arr) {
     return arr[Math.floor(this.rng() * arr.length)];
   }
 
-  #assignRoles(playerRole) {
-    // The mafia is always an NPC, so the caller is never the villain.
-    const mafia = this.#pick(this.players.filter((p) => !p.human));
+  #assignRoles(playerRole, mafiaSeat = 0) {
+    // The mafia is always an NPC, so the caller is never the villain. mafiaSeat fixes it (demo recordings only).
+    const mafia = this.players.find((p) => !p.human && p.id === mafiaSeat) || this.#pick(this.players.filter((p) => !p.human));
     mafia.role = ROLES.MAFIA;
     const human = this.players[0];
     const wantDetective = playerRole === 'detective' || (playerRole === 'random' && this.rng() < 0.5);
