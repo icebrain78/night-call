@@ -1,0 +1,16 @@
+[Unit]
+Description=Night Call (Twilio Conversation Relay game server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=icebrain
+WorkingDirectory=/mnt/external/work/nightcall
+ExecStart=/usr/bin/node --env-file=.env src/server.js
+Restart=always
+RestartSec=3
+MemoryMax=512M
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

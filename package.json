@@ -1,0 +1,21 @@
+{
+  "name": "night-call",
+  "version": "0.5.0",
+  "description": "Night Call: a phone-call Mafia game against five AI villagers, built on Twilio Conversation Relay.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "sim": "node --env-file-if-exists=.env src/sim.js",
+    "models": "node --env-file-if-exists=.env scripts/list-gemini-models.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@twilio/voice-sdk": "^2.19.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=22.9"
+  }
+}
